@@ -1,0 +1,3 @@
+[submodule "microgpt-fast"]
+	path = microgpt-fast
+	url = https://github.com/RaghuvirSingh23/microgpt-fast.git
