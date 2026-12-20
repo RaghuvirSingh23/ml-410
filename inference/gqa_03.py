@@ -88,29 +88,30 @@ def cached_gqa(
     Vectorize this function. No Python loops over tokens or heads. No calls
     to either reference_gqa or causal_attention. Use only the supplied inputs.
     """
-    P = k_cache.shape[0]
-    new_k_cache = torch.cat((k_cache, k), dim = 0)
-    new_v_cache = torch.cat((v_cache, v), dim = 0)
+    C, Hq, D = q.shape
+    P, Hkv, _ = k_cache.shape
+    G = Hq // Hkv  # query heads per KV head
+    T = P + C
+    new_k_cache = torch.cat((k_cache, k), dim=0)
+    new_v_cache = torch.cat((v_cache, v), dim=0)
 
-    group_size = q.shape[1] // k.shape[1]
-    k_expanded = torch.repeat_interleave(new_k_cache, group_size, dim = 1) # (P+C, Hq, D)
-    v_expanded = torch.repeat_interleave(new_v_cache, group_size, dim = 1) # (P+C, Hq, D)
+    # Each KV head is one batch. Its G query heads each contribute C rows.
+    grouped_q = q.reshape(C, Hkv, G, D).permute(1, 2, 0, 3)  # (Hkv, G, C, D)
+    q_rows = grouped_q.reshape(Hkv, G * C, D)
 
-    # q -> (C, Hq, D), kv -> (P+C, Hq, D) | both need to be transposed in order to multiply
-    q = q.transpose(0,1)            # (Hq, C, D)
-    k_expanded = k_expanded.transpose(0,1).transpose(1,2)   # (Hq, D, P + C)
-    v_expanded = v_expanded.transpose(0,1)                  # (Hq, P + C, D)
-    scores = q @ k_expanded                                 # (Hq, C, P + C) so cool!
+    # Both permutations are views of the compact caches.
+    keys_t = new_k_cache.permute(1, 2, 0)  # (Hkv, D, T)
+    values = new_v_cache.permute(1, 0, 2)  # (Hkv, T, D)
+    scores = torch.bmm(q_rows, keys_t)     # (Hkv, G*C, T)
 
-    scaling_factor = q.shape[2]**0.5
-    scores = scores / scaling_factor
+    # Restore the token axis so every head uses the same offset causal mask.
+    scores = scores.reshape(Hq, C, T) / D**0.5
+    mask = torch.ones(C, T, dtype=torch.bool, device=q.device).triu(diagonal=P + 1)
+    weights = torch.softmax(scores.masked_fill(mask, -torch.inf), dim=-1)
 
-    mask = torch.triu(torch.ones(scores.shape[1], scores.shape[2]), diagonal = P + 1).bool()
-    scores = scores.masked_fill(mask, -float('inf'))
-
-    scores = torch.softmax(scores, dim = -1)                # (Hq, C, P + C)
-    output = scores @ v_expanded                            # (Hq, C, D)
-    output = output.transpose(0,1)                          # (C, Hq, D)
+    # Each row now mixes the values of its own KV head.
+    output = torch.bmm(weights.reshape(Hkv, G * C, T), values)
+    output = output.reshape(Hq, C, D).transpose(0, 1)  # (C, Hq, D)
     return output, new_k_cache, new_v_cache
 
 
