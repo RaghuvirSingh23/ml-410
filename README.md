@@ -6,7 +6,7 @@ I’m building a small LLM inference server, starting with a single attention he
 
 ## Inference roadmap
 
-**4 assignments complete.** Next up is **05 · GPU architecture and the roofline model**.
+**4 assignments complete.** The current assignment is **[05 · GPU architecture and the roofline model](a05_roofline.py)**.
 
 ### Attention fundamentals
 
@@ -17,7 +17,7 @@ I’m building a small LLM inference server, starting with a single attention he
 
 ### GPU performance engineering
 
-- [ ] **05 · GPU architecture and the roofline model** — Estimate operations and bytes moved for prefill and decode. Predict the limiting resource, then check the prediction with a GPU profiler. [Roofline paper](https://www2.eecs.berkeley.edu/Pubs/TechRpts/2008/EECS-2008-134.html)
+- [ ] **[05 · GPU architecture and the roofline model](a05_roofline.py)** — Estimate operations and bytes moved by a dense layer during prefill and decode. Predict when the bottleneck changes, then compare predicted latencies with GPU timings. [Roofline paper](https://www2.eecs.berkeley.edu/Pubs/TechRpts/2008/EECS-2008-134.html) · [NVIDIA matrix multiplication guide](https://docs.nvidia.com/deeplearning/performance/dl-performance-matrix-multiplication/index.html)
 - [ ] **06 · Triton fundamentals** — Write a fused row-wise softmax kernel. Compare latency and effective bandwidth with PyTorch across row widths. [Triton tutorial](https://triton-lang.org/main/getting-started/tutorials/02-fused-softmax.html)
 - [ ] **07 · FlashAttention-2** — Implement a forward kernel in Triton. Vary the tile sizes and how work is divided among thread blocks and warps. [FlashAttention-2 paper](https://arxiv.org/abs/2307.08691)
 - [ ] **08 · Flash-Decoding** — Split a long KV sequence across parallel workers. Measure single-token latency as context length and split count change. [Flash-Decoding overview](https://crfm.stanford.edu/2023/10/12/flashdecoding.html)
@@ -54,7 +54,7 @@ source .venv/bin/activate
 python -m pip install torch
 ```
 
-Each file contains the exercise, its inputs and the implementation. Run any of them directly.
+Each file contains the exercise and its inputs. Run any of them directly.
 
 ```sh
 python a01_causal_attention.py
@@ -62,3 +62,12 @@ python a02_kv_cache.py
 python a03_gqa.py
 python a04_flash_attention.py
 ```
+
+Assignment 05 starts with a model that uses only the Python standard library. Implement the three functions and make predictions before timing the projection on a CUDA or Apple Metal GPU with PyTorch.
+
+```sh
+python a05_roofline.py
+python a05_roofline.py --profile
+```
+
+For a separate profiler pass, run `python a05_roofline.py --trace`. On CUDA it prints a table. On Apple Silicon, record the process in Instruments to inspect the [Metal signposts](https://docs.pytorch.org/docs/2.15/generated/torch.mps.profiler.profile.html).
