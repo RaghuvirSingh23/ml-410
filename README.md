@@ -2,7 +2,7 @@
 
 I’m building a small LLM inference server, starting with a single attention head. Each exercise pairs an implementation with a way to check correctness or measure performance.
 
-[Run the exercises](inference/README.md) · [FlashAttention study guide](inference/flash_attention_04.pdf) · [microgpt-fast](https://github.com/RaghuvirSingh23/microgpt-fast)
+[Run locally](inference/README.md#run-locally) · [Assignments](inference/assignments/) · [Checks](inference/checks/) · [Study guides](inference/guides/) · [microgpt-fast](https://github.com/RaghuvirSingh23/microgpt-fast)
 
 ## Inference roadmap
 
@@ -10,10 +10,10 @@ I’m building a small LLM inference server, starting with a single attention he
 
 ### Attention fundamentals
 
-- [x] **[01 · Causal self-attention](inference/attention_01.py)** — Implement stable softmax and causal masking. Check that changing a future value leaves earlier outputs unchanged.
-- [x] **[02 · KV caching](inference/kv_cache_02.py)** — Split a sequence into prefill and single-token decode steps. Compare every output and cache entry with a full pass.
-- [x] **[03 · Multi-head, multi-query and grouped-query attention](inference/gqa_03.py)** — Share KV heads across query groups, preserve causality across chunks and eliminate repeated KV tensors. [GQA paper](https://arxiv.org/abs/2305.13245)
-- [x] **[04 · Online softmax and tiled attention](inference/flash_attention_04.py)** — Implement the FlashAttention forward-pass algorithm on CPU. Check both causal and noncausal outputs against PyTorch. [Numerical checks](inference/check_04.py) · [FlashAttention paper](https://arxiv.org/abs/2205.14135)
+- [x] **[01 · Causal self-attention](inference/assignments/a01_causal_attention.py)** — Implement stable softmax and causal masking. Check that changing a future value leaves earlier outputs unchanged.
+- [x] **[02 · KV caching](inference/assignments/a02_kv_cache.py)** — Split a sequence into prefill and single-token decode steps. Compare every output and cache entry with a full pass.
+- [x] **[03 · Multi-head, multi-query and grouped-query attention](inference/assignments/a03_gqa.py)** — Share KV heads across query groups, preserve causality across chunks and eliminate repeated KV tensors. [GQA paper](https://arxiv.org/abs/2305.13245)
+- [x] **[04 · Online softmax and tiled attention](inference/assignments/a04_flash_attention.py)** — Implement tiled attention on CPU and compare causal and noncausal outputs with PyTorch. [Study guide](inference/guides/04_flash_attention.pdf) · [Checks](inference/checks/check_04.py) · [FlashAttention paper](https://arxiv.org/abs/2205.14135)
 
 ### GPU performance engineering
 

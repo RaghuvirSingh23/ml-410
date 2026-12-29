@@ -18,8 +18,8 @@ Rules
     No Python loops over individual rows, heads or features. Tile loops are OK.
     You may add helpers. Do not change the public signatures or input fixture.
 
-    Run from this folder with .venv/bin/python flash_attention_04.py.
-    The separate reviewer checks are in check_04.py. No test writing required.
+    Run from inference/ with .venv/bin/python assignments/a04_flash_attention.py.
+    The separate reviewer checks are in checks/check_04.py. No test writing required.
     Suggested time: 90 minutes. All requirements are in this file.
 """
 
@@ -151,7 +151,7 @@ if __name__ == "__main__":
 
     # Use this space for any experiments you want to run.
     print(f"Loaded {len(score_blocks)} score blocks and Q, K, V of shape {tuple(q.shape)}.")
-    print("Run .venv/bin/python check_04.py to check your work.")
+    print("Run .venv/bin/python checks/check_04.py to check your work.")
 
     # Task 3. Answer briefly in comments. Show your reasoning.
     # 1. Why can averaging the attention outputs of two equally wide KV blocks

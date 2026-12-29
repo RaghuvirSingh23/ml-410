@@ -6,7 +6,7 @@ Goal
     sequence into different chunks leaves every token's output unchanged.
 
 Run from the inference folder
-    .venv/bin/python gqa_03.py
+    .venv/bin/python assignments/a03_gqa.py
 
 Setup
     One sequence, one layer, CPU float32. Q, K and V are already projected.
@@ -32,7 +32,10 @@ Rules
 
 import torch
 
-from attention_01 import causal_attention
+if __package__:
+    from .a01_causal_attention import causal_attention
+else:
+    from a01_causal_attention import causal_attention
 
 
 def reference_gqa(

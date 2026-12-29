@@ -5,7 +5,7 @@ Goal
     every token gets the same attention output as in a full causal pass.
 
 Run from the inference folder
-    .venv/bin/python kv_cache_02.py
+    .venv/bin/python assignments/a02_kv_cache.py
 
 Setup
     One sequence, one layer, one head. Use the supplied CPU float32 tensors.
@@ -20,7 +20,7 @@ Rules
     Write your own projections and cache handling using PyTorch tensor ops.
     You may use torch.softmax and your Assignment 01 causal_attention function.
     Use causal_attention only for prefill and the full-sequence reference.
-    No built-in attention or cache APIs. Leave attention_01.py unchanged.
+    No built-in attention or cache APIs. Leave a01_causal_attention.py unchanged.
     Pass all state explicitly. Keep the inputs and previously returned caches
     unchanged. Both functions must work for different positive prompt lengths.
 
@@ -29,7 +29,10 @@ Complete all four tasks below. The time target is 60 minutes.
 
 import torch
 
-from attention_01 import causal_attention
+if __package__:
+    from .a01_causal_attention import causal_attention
+else:
+    from a01_causal_attention import causal_attention
 
 
 def prefill(

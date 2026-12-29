@@ -1,9 +1,19 @@
-"""Independent numerical checks for Assignment 04. Run with python check_04.py."""
+"""Independent numerical checks for Assignment 04. Run from inference/ with python checks/check_04.py."""
+
+import sys
+from pathlib import Path
 
 import torch
 from torch.nn.functional import scaled_dot_product_attention
 
-from flash_attention_04 import online_softmax_update, tiled_attention
+# Allow direct execution from any working directory, including checks/.
+if not __package__:
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+if __package__ == "inference.checks":
+    from ..assignments.a04_flash_attention import online_softmax_update, tiled_attention
+else:
+    from assignments.a04_flash_attention import online_softmax_update, tiled_attention
 
 
 def close(actual, expected):
