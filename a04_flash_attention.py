@@ -18,8 +18,7 @@ Rules
     No Python loops over individual rows, heads or features. Tile loops are OK.
     You may add helpers. Do not change the public signatures or input fixture.
 
-    Run from inference/ with .venv/bin/python assignments/a04_flash_attention.py.
-    The separate reviewer checks are in checks/check_04.py. No test writing required.
+    Run from the assignment folder with .venv/bin/python a04_flash_attention.py.
     Suggested time: 90 minutes. All requirements are in this file.
 """
 
@@ -88,7 +87,7 @@ def tiled_attention(
 
     Support unequal block sizes, short final tiles, blocks larger than N and
     N = 1. Results must be finite and agree with full attention for either
-    causal setting within atol=1e-5 and rtol=1e-5 on the supplied checks.
+    causal setting within atol=1e-5 and rtol=1e-5 on the review inputs.
     """
     N, D = q.shape
     output = torch.empty_like(q)
@@ -151,7 +150,6 @@ if __name__ == "__main__":
 
     # Use this space for any experiments you want to run.
     print(f"Loaded {len(score_blocks)} score blocks and Q, K, V of shape {tuple(q.shape)}.")
-    print("Run .venv/bin/python checks/check_04.py to check your work.")
 
     # Task 3. Answer briefly in comments. Show your reasoning.
     # 1. Why can averaging the attention outputs of two equally wide KV blocks

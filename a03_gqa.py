@@ -5,8 +5,8 @@ Goal
     and several new tokens arriving together. Prove that splitting the same
     sequence into different chunks leaves every token's output unchanged.
 
-Run from the inference folder
-    .venv/bin/python assignments/a03_gqa.py
+Run from the assignment folder
+    .venv/bin/python a03_gqa.py
 
 Setup
     One sequence, one layer, CPU float32. Q, K and V are already projected.

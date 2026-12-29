@@ -4,8 +4,8 @@ Goal
     Process a prompt once, then process one new token at a time. Prove that
     every token gets the same attention output as in a full causal pass.
 
-Run from the inference folder
-    .venv/bin/python assignments/a02_kv_cache.py
+Run from the assignment folder
+    .venv/bin/python a02_kv_cache.py
 
 Setup
     One sequence, one layer, one head. Use the supplied CPU float32 tensors.
