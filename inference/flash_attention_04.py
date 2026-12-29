@@ -49,7 +49,16 @@ def online_softmax_update(
     Handle a changed maximum, a tied maximum and an entirely masked block.
     Do not retain old scores or keep state outside the returned tensors.
     """
-    raise NotImplementedError
+    block_max = scores.amax(dim=1)                          # (R,)
+    new_max = torch.maximum(prev_max, block_max)            # (R,) max over everything seen
+
+    # A row that has only seen -inf would compute -inf - (-inf) = nan, so shift it by 0.
+    shift = torch.where(new_max.isfinite(), new_max, 0.0)   # (R,)
+
+    old_part = prev_denom * torch.exp(prev_max - shift)     # old sum, re-measured against the new max
+    new_part = torch.exp(scores - shift.unsqueeze(1)).sum(dim=1)  # this block, measured against the new max
+    new_denom = old_part + new_part
+    return new_max, new_denom
 
 
 def tiled_attention(
@@ -81,7 +90,46 @@ def tiled_attention(
     N = 1. Results must be finite and agree with full attention for either
     causal setting within atol=1e-5 and rtol=1e-5 on the supplied checks.
     """
-    raise NotImplementedError
+    N, D = q.shape
+    output = torch.empty_like(q)
+
+    for q_start in range(0, N, q_block_size):
+        q_end = min(q_start + q_block_size, N)
+        q_tile = q[q_start:q_end]                          # (R, D)
+        q_pos = torch.arange(q_start, q_end)               # (R,)
+        R = q_end - q_start
+
+        # Running state for this query tile, carried across key tiles.
+        row_max = torch.full((R,), -torch.inf)             # (R,)
+        row_denom = torch.zeros(R)                         # (R,)
+        row_top = torch.zeros(R, D)                        # (R, D) running sum of weight * value
+
+        for k_start in range(0, N, kv_block_size):
+            if causal and k_start > q_end - 1:
+                break                                      # this and every later key tile is in the future
+            k_end = min(k_start + kv_block_size, N)
+            k_tile = k[k_start:k_end]                      # (B, D)
+            v_tile = v[k_start:k_end]                      # (B, D)
+
+            scores = q_tile @ k_tile.T / D**0.5            # (R, B)
+            if causal:
+                k_pos = torch.arange(k_start, k_end)       # (B,)
+                mask = k_pos.unsqueeze(0) > q_pos.unsqueeze(1)
+                scores = scores.masked_fill(mask, -torch.inf)
+
+            # Same update as Task 1, plus the running top of the fraction.
+            new_max = torch.maximum(row_max, scores.amax(dim=1))
+            shift = torch.where(new_max.isfinite(), new_max, 0.0)
+            rescale = torch.exp(row_max - shift)                  # (R,)
+            weights = torch.exp(scores - shift.unsqueeze(1))      # (R, B)
+
+            row_denom = row_denom * rescale + weights.sum(dim=1)
+            row_top = row_top * rescale.unsqueeze(1) + weights @ v_tile
+            row_max = new_max
+
+        output[q_start:q_end] = row_top / row_denom.unsqueeze(1)
+
+    return output
 
 
 if __name__ == "__main__":
@@ -108,9 +156,22 @@ if __name__ == "__main__":
     # Task 3. Answer briefly in comments. Show your reasoning.
     # 1. Why can averaging the attention outputs of two equally wide KV blocks
     #    give the wrong result? Give a concrete example.
+    #    Because the values need to be weighted by the softmax of the scores,
+    #    and the average of the scores will increase the lesser one and decres the greater one.
+    #    so we need rescaling to avoid this and make it normalized across blocks.
+    #    block A has score 10 and value 1, and block B has score 0 and value 0.
+    #    Each block on its own outputs its value, so the average is 0.5.
+    #    The real softmax weights are e¹⁰ versus e⁰, which is about 22,026 to 1,
+    #    so the true answer is about 1. Averaging is wrong because it gives each
+    #    block half the weight, no matter how large that block's scores are.
     # 2. For a causal query tile covering zero-based positions 4–7, which
     #    entries of the key tile covering 5–9 may each query attend to?
+    #    4 - none, 5 - 5, 6 - [5,6], 7 - [5,7]
     # 3. For N = 8192, compare the bytes and MiB for one full float32 score
     #    matrix with one 64-by-128 score tile. Count only the scores for one
     #    head. What happens to the amount of dot-product work in noncausal
     #    attention when you use tiles? One MiB is 2**20 bytes.
+    #    Full matrix: 8192 * 8192 = 67,108,864 scores * 4 B = 268,435,456 B = 256 MiB.
+    #    One tile: 64 * 128 = 8,192 scores * 4 B = 32,768 B = 0.03125 MiB (8192x smaller).
+    #    Dot products stay the same: 128 query tiles * 64 key tiles * 8,192 = 67,108,864,
+    #    the same as the full matrix. Tiling only saves memory (plus a little rescaling work).
